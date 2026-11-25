@@ -71,16 +71,51 @@ jQuery(document).ready(function( $ ) {
 	RTL = true;
 	}
 
-	$('#featured-slider').slick({
-		prevArrow: '<span class="prev-arrow icon-angle-left"></span>',
-		nextArrow: '<span class="next-arrow icon-angle-right"></span>',
-		dotsClass: 'slider-dots',
-		adaptiveHeight: true,
-		rtl: RTL,
-		speed: 750,
-  		customPaging: function(slider, i) {
-            return '';
-        }
+	// Only the slider printed by templates/header/featured-slider.php.
+	// A comment or widget can also output id="featured-slider".
+	$('.featured-slider-area > #featured-slider').each(function() {
+		var $slider = $(this);
+		var slickData = {};
+		var rawSlick = $slider.attr('data-slick');
+		var allowed = {
+			slidesToShow: 'number',
+			slidesToScroll: 'number',
+			arrows: 'boolean',
+			dots: 'boolean',
+			fade: 'boolean'
+		};
+
+		if ( rawSlick ) {
+			try {
+				var parsed = JSON.parse(rawSlick);
+
+				if ( parsed && typeof parsed === 'object' ) {
+					$.each(allowed, function(key, type) {
+						var value = parsed[key];
+
+						if ( typeof value === type && (type !== 'number' || isFinite(value)) ) {
+							slickData[key] = value;
+						}
+					});
+				}
+			} catch (err) {}
+		}
+
+		// Slick 1.6.0 merges data-slick over the options below and builds
+		// prevArrow/nextArrow with jQuery's HTML parser. Drop it first.
+		$slider.removeAttr('data-slick').removeData('slick');
+
+		$slider.slick($.extend({
+			prevArrow: '<span class="prev-arrow icon-angle-left"></span>',
+			nextArrow: '<span class="next-arrow icon-angle-right"></span>',
+			dotsClass: 'slider-dots',
+			adaptiveHeight: true,
+			rtl: RTL,
+			speed: 750,
+			customPaging: function(slider, i) {
+				return '';
+			}
+		}, slickData));
 	});
 
 

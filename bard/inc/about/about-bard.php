@@ -618,6 +618,15 @@ function bard_call_plugin_api( $slug ) {
 
 // Install/Activate Demo Import Plugin
 function bard_plugin_auto_activation() {
+	check_ajax_referer( 'bard_about_nonce', 'nonce' );
+
+	if ( ! current_user_can( 'activate_plugins' ) ) {
+		wp_die(
+			esc_html__( 'Insufficient permissions to activate plugins.', 'bard' ),
+			'',
+			array( 'response' => 403 )
+		);
+	}
 
 	// Get the list of currently active plugins (Most likely an empty array)
 	$active_plugins = (array) get_option( 'active_plugins', array() );

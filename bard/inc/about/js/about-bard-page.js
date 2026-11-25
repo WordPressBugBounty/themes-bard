@@ -11,7 +11,8 @@ jQuery( document ).ready( function ($) {
             $('#bard-demo-content-inst').html( 'Installing Import Plugin...' );
 
             var data = {
-                action: 'bard_plugin_auto_activation'
+                action: 'bard_plugin_auto_activation',
+                nonce: bard_about.nonce
             };
 
             wp.updates.installPlugin({
@@ -48,7 +49,8 @@ jQuery( document ).ready( function ($) {
             $('#bard-demo-content-act').html( 'Installing Backup Plugin...' );
 
             var data = {
-                action: 'bard_plugin_auto_activation'
+                action: 'bard_plugin_auto_activation',
+                nonce: bard_about.nonce
             };
 
             // Install royal-backup-reset plugin before activating

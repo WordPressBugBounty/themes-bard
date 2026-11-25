@@ -459,6 +459,31 @@ Issues: http://github.com/kenwheeler/slick/issues
 
 	            dataSettings = $(element).data('slick') || {};
 
+	            // data-slick is copied from the element, so it is page content.
+	            // Arrow and container options are HTML strings. Keep layout flags only.
+	            (function() {
+	                var allowedSlickData = {
+	                    slidesToShow: 'number',
+	                    slidesToScroll: 'number',
+	                    arrows: 'boolean',
+	                    dots: 'boolean',
+	                    fade: 'boolean'
+	                };
+	                var safeSlickData = {};
+
+	                if ( $.isPlainObject( dataSettings ) ) {
+	                    $.each( allowedSlickData, function( key, type ) {
+	                        var value = dataSettings[ key ];
+
+	                        if ( typeof value === type && ( type !== 'number' || isFinite( value ) ) ) {
+	                            safeSlickData[ key ] = value;
+	                        }
+	                    });
+	                }
+
+	                dataSettings = safeSlickData;
+	            })();
+
 	            _.options = $.extend({}, _.defaults, settings, dataSettings);
 
 	            _.currentSlide = _.options.initialSlide;

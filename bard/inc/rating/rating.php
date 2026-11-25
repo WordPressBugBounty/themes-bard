@@ -35,20 +35,36 @@ class BardRatingNotice {
         }
     }
 
+    private function bard_verify_rating_request() {
+        check_ajax_referer( 'bard_rating_notice_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die(
+                esc_html__( 'Insufficient permissions.', 'bard' ),
+                '',
+                array( 'response' => 403 )
+            );
+        }
+    }
+
     public function bard_rating_maybe_later() {
+        $this->bard_verify_rating_request();
         update_option('bard_random_number', 10);
         update_option('bard_activation_time', strtotime('now'));
     }
     
     public function bard_rating_dismiss_notice() {
+        $this->bard_verify_rating_request();
         update_option( 'bard_rating_dismiss_notice', true );
     }
 
-    function bard_rating_already_rated() {    
+    function bard_rating_already_rated() {
+        $this->bard_verify_rating_request();
         update_option( 'bard_rating_already_rated' , true );
     }
 
     public function bard_rating_need_help() {
+        $this->bard_verify_rating_request();
         // Reset Activation Time if user Needs Help
         update_option('bard_random_number', 10);
         update_option( 'bard_activation_time', strtotime('now') );
@@ -78,7 +94,13 @@ class BardRatingNotice {
         }
     }
 
-    public function enqueue_scripts() { 
+    public function enqueue_scripts() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
+
+        $nonce = esc_js( wp_create_nonce( 'bard_rating_notice_nonce' ) );
+
         echo "
         <script>
         jQuery( document ).ready( function() {
@@ -89,6 +111,7 @@ class BardRatingNotice {
                     url: ajaxurl,
                     data: {
                         action: 'bard_rating_dismiss_notice',
+                        nonce: '{$nonce}',
                     }
                 })
             });
@@ -99,6 +122,7 @@ class BardRatingNotice {
                     url: ajaxurl,
                     data: {
                         action: 'bard_rating_maybe_later',
+                        nonce: '{$nonce}',
                     }
                 })
             });
@@ -109,6 +133,7 @@ class BardRatingNotice {
                     url: ajaxurl,
                     data: {
                         action: 'bard_rating_already_rated',
+                        nonce: '{$nonce}',
                     }
                 })
             });
@@ -118,6 +143,7 @@ class BardRatingNotice {
                     url: ajaxurl,
                     data: {
                         action: 'bard_rating_need_help',
+                        nonce: '{$nonce}',
                     }
                 })
             });
