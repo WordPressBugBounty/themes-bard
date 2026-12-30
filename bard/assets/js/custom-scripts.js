@@ -6,11 +6,15 @@ jQuery(document).ready(function( $ ) {
 /*
 ** Header Image =====
 */
-	var entryHeader = $('.entry-header');
-	
+	// Only the theme header. Post content can also contain .entry-header.
+	var entryHeader = $('#page-header > .entry-header').first();
+
 	// Parallax Effect
-	if ( entryHeader.attr('data-parallax') == '1' ) {
-		entryHeader.parallax({ imageSrc: entryHeader.attr('data-image') });
+	if ( entryHeader.length && entryHeader.attr('data-parallax') == '1' ) {
+		entryHeader.parallax({
+			imageSrc: entryHeader.attr('data-image'),
+			mirrorContainer: document.body
+		});
 	}
 
 /*

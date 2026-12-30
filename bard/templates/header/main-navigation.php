@@ -73,15 +73,30 @@
 		}
 		
 
-		wp_nav_menu( array(
+		// Keep merged items out of items_wrap. wp_nav_menu() runs that string through
+		// sprintf(), and Polylang flag data URIs contain "%" sequences that wipe the menu.
+		$mobile_menu = wp_nav_menu( array(
 			'theme_location' 	=> $mobile_menu_location,
 			'menu_id'        	=> 'mobile-menu',
 			'menu_class' 		=> '',
 			'container' 	 	=> 'nav',
 			'container_class'	=> 'mobile-menu-container',
-			'items_wrap' 		=> '<ul id="%1$s" class="%2$s">%3$s '. $mobile_menu_items .'</ul>',
+			'items_wrap' 		=> '<ul id="%1$s" class="%2$s">%3$s</ul>',
 			'fallback_cb'	    => false,
+			'echo'				=> false,
 		) );
+
+		if ( $mobile_menu && $mobile_menu_items ) {
+			$closing_list = strrpos( $mobile_menu, '</ul>' );
+
+			if ( false !== $closing_list ) {
+				$mobile_menu = substr_replace( $mobile_menu, $mobile_menu_items, $closing_list, 0 );
+			}
+		}
+
+		if ( $mobile_menu ) {
+			echo $mobile_menu; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
 
 		?>
 

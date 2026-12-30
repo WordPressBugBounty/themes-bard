@@ -3379,22 +3379,75 @@ Issues: http://github.com/kenwheeler/slick/issues
 	  }());
 
 
+	  // Options come from the theme script, never from element data-*.
+	  // A string mirrorContainer is not accepted: jQuery parses "<..." as HTML.
+	  function bardSafeImageSrc( src ) {
+	    if ( typeof src !== 'string' ) {
+	      return '';
+	    }
+
+	    src = src.replace( /^\s+|\s+$/g, '' );
+
+	    if ( !src || /[\s"'<>()\\]/.test( src ) || !/^(?:https?:\/\/|\/)/i.test( src ) ) {
+	      return '';
+	    }
+
+	    return src;
+	  }
+
+	  function bardCopyParallaxOptions( target, options ) {
+	    var numeric = [ 'speed', 'bleed', 'zIndex', 'naturalWidth', 'naturalHeight' ];
+	    var flags = [ 'iosFix', 'androidFix', 'overScrollFix' ];
+	    var keywords = [ 'position', 'positionX', 'positionY' ];
+	    var i;
+
+	    if ( !options || typeof options !== 'object' ) {
+	      return;
+	    }
+
+	    for ( i = 0; i < numeric.length; i++ ) {
+	      if ( typeof options[ numeric[ i ] ] === 'number' && isFinite( options[ numeric[ i ] ] ) ) {
+	        target[ numeric[ i ] ] = options[ numeric[ i ] ];
+	      }
+	    }
+
+	    for ( i = 0; i < flags.length; i++ ) {
+	      if ( options[ flags[ i ] ] === true || options[ flags[ i ] ] === false ) {
+	        target[ flags[ i ] ] = options[ flags[ i ] ];
+	      }
+	    }
+
+	    for ( i = 0; i < keywords.length; i++ ) {
+	      if ( typeof options[ keywords[ i ] ] === 'string' && /^(?:left|center|right|top|bottom|-?\d+(?:px|%)?)$/i.test( options[ keywords[ i ] ] ) ) {
+	        target[ keywords[ i ] ] = options[ keywords[ i ] ].toLowerCase();
+	      }
+	    }
+
+	    if ( typeof options.imageSrc === 'string' ) {
+	      target.imageSrc = bardSafeImageSrc( options.imageSrc );
+	    }
+
+	    if ( options.mirrorContainer && options.mirrorContainer.nodeType === 1 ) {
+	      target.mirrorContainer = options.mirrorContainer;
+	    } else if ( options.mirrorContainer && options.mirrorContainer.jquery && options.mirrorContainer[0] && options.mirrorContainer[0].nodeType === 1 ) {
+	      target.mirrorContainer = options.mirrorContainer[0];
+	    }
+	  }
+
 	  // Parallax Constructor
 
 	  function Parallax(element, options) {
 	    var self = this;
 
-	    if (typeof options == 'object') {
-	      delete options.refresh;
-	      delete options.render;
-	      $.extend(this, options);
-	    }
+	    bardCopyParallaxOptions( this, options );
 
 	    this.$element = $(element);
 
 	    if (!this.imageSrc && this.$element.is('img')) {
 	      this.imageSrc = this.$element.attr('src');
 	    }
+
+	    this.imageSrc = bardSafeImageSrc( this.imageSrc );
 
 	    var positions = (this.position + '').toLowerCase().match(/\S+/g) || [];
 
@@ -3457,7 +3510,11 @@ Issues: http://github.com/kenwheeler/slick/issues
 	      return this;
 	    }
 
-	    this.$mirror = $('<div />').prependTo(this.mirrorContainer);
+	    // prependTo() parses a string that starts with "<" as HTML. Only an element is allowed.
+	    if ( !this.mirrorContainer || this.mirrorContainer.nodeType !== 1 ) {
+	      this.mirrorContainer = document.body;
+	    }
+	    this.$mirror = $('<div />').prependTo( this.mirrorContainer );
 
 	    var slider = this.$element.find('>.parallax-slider');
 	    var sliderExisted = false;
@@ -3665,11 +3722,7 @@ Issues: http://github.com/kenwheeler/slick/issues
 	    },
 
 	    configure: function(options) {
-	      if (typeof options == 'object') {
-	        delete options.refresh;
-	        delete options.render;
-	        $.extend(this.prototype, options);
-	      }
+	      bardCopyParallaxOptions( this.prototype, options );
 	    },
 
 	    refresh: function() {
@@ -3707,6 +3760,7 @@ Issues: http://github.com/kenwheeler/slick/issues
 
 
 	  // Parallax Plugin Definition
+	  // Element data-* is ignored. Post content can carry data-parallax and data-mirror-container.
 
 	  function Plugin(option) {
 	    return this.each(function () {
@@ -3717,12 +3771,11 @@ Issues: http://github.com/kenwheeler/slick/issues
 	        Parallax.configure(options);
 	      }
 	      else if (!$this.data('px.parallax')) {
-	        options = $.extend({}, $this.data(), options);
-	        $this.data('px.parallax', new Parallax(this, options));
+	        $this.data('px.parallax', new Parallax(this, options || {}));
 	      }
 	      else if (typeof option == 'object')
 	      {
-	        $.extend($this.data('px.parallax'), options);
+	        bardCopyParallaxOptions( $this.data('px.parallax'), options || {} );
 	      }
 	      if (typeof option == 'string') {
 	        if(option == 'destroy'){
@@ -3748,11 +3801,8 @@ Issues: http://github.com/kenwheeler/slick/issues
 	  };
 
 
-	  // Parallax Data-API
-
-	  $( function () { 
-	    $('[data-parallax="scroll"]').parallax(); 
-	  });
+	  // No document-wide data-API. Post content can include data-parallax="scroll".
+	  // The theme header is started from custom-scripts.js.
 
 	}(jQuery, window, document));
 
